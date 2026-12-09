@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.Plugin.Metadata.Notebook.Exceptions;
 using SkyCD.SDK.Capabilities.Media;
+using SkyCD.Plugin.Metadata.Notebook.Exceptions;
 
 namespace SkyCD.Plugin.Metadata.Notebook.Parsing;
 
@@ -12,49 +14,45 @@ internal static class NotebookSourceReader
     private const int ChunkBytes = 256 * 1024;
 
     public static async Task<byte[]> ReadAsync(
-        MediaItem item,
-        IMediaSource source,
+        MetadataGatheringInput input,
+        IDictionary<string, object> properties,
         long maxSourceBytes,
         CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(item);
-        ArgumentNullException.ThrowIfNull(source);
         cancellationToken.ThrowIfCancellationRequested();
 
-        var length = source.Length > 0 ? source.Length : item.Length;
-        if (length < 0)
+        var source = input.Stream;
+        var length = source.CanSeek ? source.Length :
+            properties.TryGetValue("Length", out var value) && value is long knownLength ? knownLength : (long?)null;
+        var limit = Math.Min(maxSourceBytes, int.MaxValue);
+        if (length > limit)
+            throw new NotebookSourceTooLargeException(length.Value, maxSourceBytes);
+
+        byte[] bytes;
+        if (length is >= 0)
         {
-            length = 0;
+            bytes = new byte[length.Value];
+            await source.ReadExactlyAsync(bytes, cancellationToken).ConfigureAwait(false);
         }
-
-        if (length > maxSourceBytes || length > int.MaxValue)
+        else
         {
-            throw new NotebookSourceTooLargeException(length, maxSourceBytes);
-        }
-
-        if (length == 0)
-        {
-            return [];
-        }
-
-        var buffer = new byte[length];
-        var offset = 0L;
-        while (offset < length)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            var count = (int)Math.Min(ChunkBytes, length - offset);
-            var chunk = await source.ReadAsync(offset, count, cancellationToken).ConfigureAwait(false);
-            if (chunk.Length != count)
+            using var buffer = new MemoryStream();
+            var chunk = new byte[(int)Math.Min(ChunkBytes, limit + 1)];
+            while (true)
             {
-                throw new InvalidOperationException(
-                    $"The source returned {chunk.Length} of {count} requested bytes.");
+                var count = (int)Math.Min(chunk.Length, limit - buffer.Length + 1);
+                var read = await source.ReadAsync(chunk.AsMemory(0, count), cancellationToken).ConfigureAwait(false);
+                if (read == 0)
+                    break;
+                if (read > limit - buffer.Length)
+                    throw new NotebookSourceTooLargeException(buffer.Length + read, maxSourceBytes);
+
+                buffer.Write(chunk, 0, read);
             }
 
-            chunk.Span.CopyTo(buffer.AsSpan((int)offset, count));
-            offset += count;
+            bytes = buffer.ToArray();
         }
 
-        return buffer;
+        return bytes;
     }
 }

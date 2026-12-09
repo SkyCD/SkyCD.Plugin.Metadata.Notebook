@@ -32,16 +32,16 @@ public static class NotebookSchema
 
     public static MediaMetadataSchema Metadata { get; } = new(MetadataSchemaId, MetadataSchemaVersion,
     [
-        new MediaMetadataField(NotebookFormat, MediaMetadataType.Text),
-        new MediaMetadataField(NbFormatVersion, MediaMetadataType.Text),
-        new MediaMetadataField(Language, MediaMetadataType.Text),
-        new MediaMetadataField(CellCount, MediaMetadataType.Integer),
-        new MediaMetadataField(IncludedCellCount, MediaMetadataType.Integer),
-        new MediaMetadataField(CellTitles, MediaMetadataType.Text),
-        new MediaMetadataField(Valid, MediaMetadataType.Boolean),
-        new MediaMetadataField(ErrorCode, MediaMetadataType.Text),
-        new MediaMetadataField(ErrorLine, MediaMetadataType.Integer),
-        new MediaMetadataField(ErrorColumn, MediaMetadataType.Integer),
-        new MediaMetadataField(ByteLength, MediaMetadataType.Integer)
+        new MediaMetadataField(NotebookFormat),
+        new MediaMetadataField(NbFormatVersion),
+        new MediaMetadataField(Language),
+        new MediaMetadataField(CellCount),
+        new MediaMetadataField(IncludedCellCount),
+        new MediaMetadataField(CellTitles),
+        new MediaMetadataField(Valid),
+        new MediaMetadataField(ErrorCode),
+        new MediaMetadataField(ErrorLine),
+        new MediaMetadataField(ErrorColumn),
+        new MediaMetadataField(ByteLength)
     ]);
 }
