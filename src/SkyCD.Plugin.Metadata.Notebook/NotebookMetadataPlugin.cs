@@ -24,21 +24,12 @@ public sealed class NotebookMetadataPlugin : IMetadataGatherer
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
     public MediaDescriptor FileDescriptor => Descriptor;
 
-    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input) =>
-        input.File is not null && input.FileSource is not null;
+    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
+        IDictionary<string, object> properties) => input.FileName is not null;
 
     Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
-        IDictionary<string, string> properties, CancellationToken cancellationToken) =>
-        Task.FromResult(MetadataGatheringResult.Success(SourceId, null, NoFacts));
-
-    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
-        IDictionary<string, string> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
-    {
-        var data = await ExtractAsync(input.File!, input.FileSource!, input.Progress, cancellationToken).ConfigureAwait(false);
-        return new MetadataGatheringResult(SourceId, null, true, NoFacts, null) { Extraction = data };
-    }
-
-    private static readonly IReadOnlyDictionary<string, string> NoFacts = new Dictionary<string, string>();
+        IDictionary<string, object> properties, CancellationToken cancellationToken) =>
+        Task.FromResult(MetadataGatheringResult.Skip(SourceId));
 
     private const string IpynbFormat = "ipynb";
 
@@ -57,50 +48,47 @@ public sealed class NotebookMetadataPlugin : IMetadataGatherer
     public MediaDescriptor Descriptor =>
         new(NotebookSchema.Extensions, NotebookSchema.ContentTypes, NotebookSchema.Metadata);
 
-    public async Task<MediaExtractionResult> ExtractAsync(
-        MediaItem item,
-        IMediaSource source,
-        IProgress<MediaProgress>? progress,
-        CancellationToken cancellationToken)
+    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
+        IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
     {
+        if (!IsSupported(target, input, properties))
+            return MetadataGatheringResult.Skip(SourceId);
+
         var bytes = await NotebookSourceReader
-            .ReadAsync(item, source, options.MaxSourceBytes, cancellationToken)
+            .ReadAsync(input, properties, options.MaxSourceBytes, cancellationToken)
             .ConfigureAwait(false);
-        progress?.Report(new MediaProgress(0.4));
+        input.Progress?.Report(new MediaProgress(0.4));
 
         var facts = NotebookDocumentReader.Read(bytes, options, cancellationToken);
 
         cancellationToken.ThrowIfCancellationRequested();
-        progress?.Report(new MediaProgress(1));
-        return new MediaExtractionResult(ToValues(facts));
+        input.Progress?.Report(new MediaProgress(1));
+        WriteProperties(properties, facts);
+        return MetadataGatheringResult.Success(SourceId);
     }
 
-    private List<MediaMetadataValue> ToValues(NotebookFacts facts)
+    private void WriteProperties(IDictionary<string, object> properties, NotebookFacts facts)
     {
-        var values = new List<MediaMetadataValue>
-        {
-            new(NotebookSchema.NotebookFormat, MediaMetadataType.Text, Text: IpynbFormat),
-            new(NotebookSchema.Valid, MediaMetadataType.Boolean, Boolean: facts.Valid),
-            new(NotebookSchema.ByteLength, MediaMetadataType.Integer, Integer: facts.ByteLength)
-        };
+        properties[NotebookSchema.NotebookFormat] = IpynbFormat;
+        properties[NotebookSchema.Valid] = facts.Valid;
+        properties[NotebookSchema.ByteLength] = facts.ByteLength;
 
         if (!facts.Valid)
         {
-            AddText(values, NotebookSchema.ErrorCode, facts.ErrorCode);
-            AddInteger(values, NotebookSchema.ErrorLine, facts.ErrorLine);
-            AddInteger(values, NotebookSchema.ErrorColumn, facts.ErrorColumn);
-            return values;
+            AddText(properties, NotebookSchema.ErrorCode, facts.ErrorCode);
+            AddInteger(properties, NotebookSchema.ErrorLine, facts.ErrorLine);
+            AddInteger(properties, NotebookSchema.ErrorColumn, facts.ErrorColumn);
+            return;
         }
 
-        AddText(values, NotebookSchema.NbFormatVersion, facts.NbFormatVersion);
-        AddText(values, NotebookSchema.Language, facts.Language);
-        AddInteger(values, NotebookSchema.CellCount, facts.CellCount);
-        AddInteger(values, NotebookSchema.IncludedCellCount, facts.IncludedCellCount);
-        AddText(values, NotebookSchema.CellTitles, Join(facts.CellTitles));
-        return values;
+        AddText(properties, NotebookSchema.NbFormatVersion, facts.NbFormatVersion);
+        AddText(properties, NotebookSchema.Language, facts.Language);
+        AddInteger(properties, NotebookSchema.CellCount, facts.CellCount);
+        AddInteger(properties, NotebookSchema.IncludedCellCount, facts.IncludedCellCount);
+        AddText(properties, NotebookSchema.CellTitles, Join(facts.CellTitles));
     }
 
-    private void AddText(List<MediaMetadataValue> values, string key, string? text)
+    private void AddText(IDictionary<string, object> properties, string key, string? text)
     {
         if (string.IsNullOrWhiteSpace(text))
         {
@@ -113,14 +101,14 @@ public sealed class NotebookMetadataPlugin : IMetadataGatherer
             value = value[..options.MaxMetadataValueCharacters];
         }
 
-        values.Add(new MediaMetadataValue(key, MediaMetadataType.Text, Text: value));
+        properties[key] = value;
     }
 
-    private static void AddInteger(List<MediaMetadataValue> values, string key, int? number)
+    private static void AddInteger(IDictionary<string, object> properties, string key, int? number)
     {
         if (number is { } value)
         {
-            values.Add(new MediaMetadataValue(key, MediaMetadataType.Integer, Integer: value));
+            properties[key] = value;
         }
     }
 

@@ -71,7 +71,7 @@ public sealed class NotebookMetadataPluginTests
     {
         var values = await ExtractAsync(NotebookFixtures.FullNotebook);
 
-        Assert.All(values, value => Assert.DoesNotContain("SENTINEL", value.Text ?? string.Empty,
+        Assert.All(values, value => Assert.DoesNotContain("SENTINEL", value.Value as string ?? string.Empty,
             StringComparison.Ordinal));
     }
 
@@ -122,32 +122,23 @@ public sealed class NotebookMetadataPluginTests
     [Fact]
     public async Task EmptySource_IsReportedAsEmpty()
     {
-        var result = await new NotebookMetadataPlugin().ExtractAsync(
-            new MediaItem(".ipynb", "application/x-ipynb+json", 0),
-            new ByteArrayMediaSource([]),
-            progress: null,
-            CancellationToken.None);
+        var result = await GatherAsync(new NotebookMetadataPlugin(), new ByteArrayMetadataStream([]), CancellationToken.None);
 
-        Assert.Equal("empty", Text(result.Values, NotebookSchema.ErrorCode));
-        Assert.False(Bool(result.Values, NotebookSchema.Valid));
-        Assert.Equal(0, Integer(result.Values, NotebookSchema.ByteLength));
+        Assert.Equal("empty", Text(result, NotebookSchema.ErrorCode));
+        Assert.False(Bool(result, NotebookSchema.Valid));
+        Assert.Equal(0, Integer(result, NotebookSchema.ByteLength));
     }
 
     [Fact]
     public async Task Source_IsReadOnceAndOversizedInputIsRejected()
     {
         var bytes = NotebookFixtures.Bytes(NotebookFixtures.FullNotebook);
-        var source = new ByteArrayMediaSource(bytes);
-        await new NotebookMetadataPlugin().ExtractAsync(
-            new MediaItem(".ipynb", null, bytes.Length), source, null, CancellationToken.None);
+        var source = new ByteArrayMetadataStream(bytes);
+        await GatherAsync(new NotebookMetadataPlugin(), source, CancellationToken.None);
         Assert.Equal(1, source.ReadCount);
 
         var limited = new NotebookMetadataPlugin(new NotebookPluginOptions(maxSourceBytes: 4));
-        await Assert.ThrowsAsync<NotebookSourceTooLargeException>(() => limited.ExtractAsync(
-            new MediaItem(".ipynb", null, bytes.Length),
-            new ByteArrayMediaSource(bytes),
-            null,
-            CancellationToken.None));
+        await Assert.ThrowsAsync<NotebookSourceTooLargeException>(() => GatherAsync(limited, new ByteArrayMetadataStream(bytes), CancellationToken.None));
     }
 
     [Fact]
@@ -155,39 +146,43 @@ public sealed class NotebookMetadataPluginTests
     {
         using var source = new CancellationTokenSource();
         source.Cancel();
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new NotebookMetadataPlugin().ExtractAsync(
-            new MediaItem(".ipynb", null, 4),
-            new ByteArrayMediaSource(Encoding.UTF8.GetBytes("{}")),
-            null,
-            source.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => GatherAsync(new NotebookMetadataPlugin(), new ByteArrayMetadataStream(Encoding.UTF8.GetBytes("{}")), source.Token));
     }
 
-    private static void AssertDoesNotContainSuccessValues(IReadOnlyList<MediaMetadataValue> values)
+    private static void AssertDoesNotContainSuccessValues(IReadOnlyDictionary<string, object> values)
     {
         Assert.DoesNotContain(values, value => value.Key is NotebookSchema.NbFormatVersion
             or NotebookSchema.Language
             or NotebookSchema.CellTitles);
     }
 
-    private static async Task<IReadOnlyList<MediaMetadataValue>> ExtractAsync(
+    private static async Task<IReadOnlyDictionary<string, object>> ExtractAsync(
         string notebook,
         NotebookPluginOptions? options = null)
     {
         var bytes = NotebookFixtures.Bytes(notebook);
-        var result = await new NotebookMetadataPlugin(options ?? NotebookPluginOptions.Default).ExtractAsync(
-            new MediaItem(".ipynb", null, bytes.Length),
-            new ByteArrayMediaSource(bytes),
-            progress: null,
-            CancellationToken.None);
-        return result.Values;
+        var result = await GatherAsync(new NotebookMetadataPlugin(options ?? NotebookPluginOptions.Default), new ByteArrayMetadataStream(bytes), CancellationToken.None);
+        return result;
     }
 
-    private static string Text(IReadOnlyList<MediaMetadataValue> values, string key) =>
-        values.Single(value => value.Key == key).Text!;
+    private static async Task<IReadOnlyDictionary<string, object>> GatherAsync(NotebookMetadataPlugin plugin,
+        ByteArrayMetadataStream source, CancellationToken token)
+    {
+        using (source)
+        using (var input = new MetadataGatheringInput("fixture.ipynb", source))
+        {
+            var properties = new Dictionary<string, object>();
+            await plugin.GatherAsync(MetadataTarget.FilePath("fixture.ipynb"), properties, input, token);
+            return properties;
+        }
+    }
 
-    private static bool Bool(IReadOnlyList<MediaMetadataValue> values, string key) =>
-        values.Single(value => value.Key == key).Boolean!.Value;
+    private static string Text(IReadOnlyDictionary<string, object> values, string key) =>
+        Assert.IsType<string>(values[key]);
 
-    private static long Integer(IReadOnlyList<MediaMetadataValue> values, string key) =>
-        values.Single(value => value.Key == key).Integer!.Value;
+    private static bool Bool(IReadOnlyDictionary<string, object> values, string key) =>
+        Assert.IsType<bool>(values[key]);
+
+    private static long Integer(IReadOnlyDictionary<string, object> values, string key) =>
+        Convert.ToInt64(values[key]);
 }
