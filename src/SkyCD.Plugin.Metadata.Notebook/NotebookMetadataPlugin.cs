@@ -47,10 +47,10 @@ public sealed class NotebookMetadataPlugin : IMetadataGatherer
     public int OutputSchemaVersion => NotebookSchema.MetadataSchemaVersion;
     public IReadOnlyList<string> OutputPropertyKeys => NotebookSchema.MetadataPropertyKeys;
     public IReadOnlyDictionary<string, string>? OutputUnits => null;
-    public IReadOnlyList<string> FileExtensions => NotebookSchema.Extensions;
-    public IReadOnlyList<string> FileContentTypes => NotebookSchema.ContentTypes;
-    public int FilePriority => 0;
-    public bool IsFileOptIn => false;
+    public IReadOnlyList<string> SupportedExtensions => NotebookSchema.Extensions;
+    public IReadOnlyList<string> SupportedContentTypes => NotebookSchema.ContentTypes;
+    public int GatheringPriority => 0;
+    public bool IsOptIn => false;
 
     public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
