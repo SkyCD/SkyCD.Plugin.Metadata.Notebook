@@ -30,18 +30,18 @@ public static class NotebookSchema
 
     public static readonly IReadOnlyList<string> ContentTypes = ["application/x-ipynb+json"];
 
-    public static MediaMetadataSchema Metadata { get; } = new(MetadataSchemaId, MetadataSchemaVersion,
+    public static MediaDescriptor Metadata { get; } = new(MetadataSchemaId, MetadataSchemaVersion,
     [
-        new MediaMetadataField(NotebookFormat),
-        new MediaMetadataField(NbFormatVersion),
-        new MediaMetadataField(Language),
-        new MediaMetadataField(CellCount),
-        new MediaMetadataField(IncludedCellCount),
-        new MediaMetadataField(CellTitles),
-        new MediaMetadataField(Valid),
-        new MediaMetadataField(ErrorCode),
-        new MediaMetadataField(ErrorLine),
-        new MediaMetadataField(ErrorColumn),
-        new MediaMetadataField(ByteLength)
+        NotebookFormat,
+        NbFormatVersion,
+        Language,
+        CellCount,
+        IncludedCellCount,
+        CellTitles,
+        Valid,
+        ErrorCode,
+        ErrorLine,
+        ErrorColumn,
+        ByteLength
     ]);
 }
