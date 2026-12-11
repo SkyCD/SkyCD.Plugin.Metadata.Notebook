@@ -122,7 +122,7 @@ public sealed class NotebookMetadataPluginTests
     [Fact]
     public async Task EmptySource_IsReportedAsEmpty()
     {
-        var result = await GatherAsync(new NotebookMetadataPlugin(), new ByteArrayMetadataStream([]), CancellationToken.None);
+        var result = await GatherAsync(new NotebookMetadataPlugin(new RecordingTranslationRegistry()), new ByteArrayMetadataStream([]), CancellationToken.None);
 
         Assert.Equal("empty", Text(result, NotebookSchema.ErrorCode));
         Assert.False(Bool(result, NotebookSchema.Valid));
@@ -134,10 +134,10 @@ public sealed class NotebookMetadataPluginTests
     {
         var bytes = NotebookFixtures.Bytes(NotebookFixtures.FullNotebook);
         var source = new ByteArrayMetadataStream(bytes);
-        await GatherAsync(new NotebookMetadataPlugin(), source, CancellationToken.None);
+        await GatherAsync(new NotebookMetadataPlugin(new RecordingTranslationRegistry()), source, CancellationToken.None);
         Assert.Equal(1, source.ReadCount);
 
-        var limited = new NotebookMetadataPlugin(new NotebookPluginOptions(maxSourceBytes: 4));
+        var limited = new NotebookMetadataPlugin(new RecordingTranslationRegistry(), new NotebookPluginOptions(maxSourceBytes: 4));
         await Assert.ThrowsAsync<NotebookSourceTooLargeException>(() => GatherAsync(limited, new ByteArrayMetadataStream(bytes), CancellationToken.None));
     }
 
@@ -146,7 +146,7 @@ public sealed class NotebookMetadataPluginTests
     {
         using var source = new CancellationTokenSource();
         source.Cancel();
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => GatherAsync(new NotebookMetadataPlugin(), new ByteArrayMetadataStream(Encoding.UTF8.GetBytes("{}")), source.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => GatherAsync(new NotebookMetadataPlugin(new RecordingTranslationRegistry()), new ByteArrayMetadataStream(Encoding.UTF8.GetBytes("{}")), source.Token));
     }
 
     private static void AssertDoesNotContainSuccessValues(IReadOnlyDictionary<string, object> values)
@@ -161,7 +161,7 @@ public sealed class NotebookMetadataPluginTests
         NotebookPluginOptions? options = null)
     {
         var bytes = NotebookFixtures.Bytes(notebook);
-        var result = await GatherAsync(new NotebookMetadataPlugin(options ?? NotebookPluginOptions.Default), new ByteArrayMetadataStream(bytes), CancellationToken.None);
+        var result = await GatherAsync(new NotebookMetadataPlugin(new RecordingTranslationRegistry(), options ?? NotebookPluginOptions.Default), new ByteArrayMetadataStream(bytes), CancellationToken.None);
         return result;
     }
 

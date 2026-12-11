@@ -1,3 +1,4 @@
+using SkyCD.SDK.Localization;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -32,14 +33,12 @@ public sealed class NotebookMetadataPlugin : IMetadataGatherer
 
     private readonly NotebookPluginOptions options;
 
-    public NotebookMetadataPlugin()
-        : this(NotebookPluginOptions.Default)
+    public NotebookMetadataPlugin(ITranslationRegistry registry, NotebookPluginOptions? options = null)
     {
-    }
-
-    public NotebookMetadataPlugin(NotebookPluginOptions options)
-    {
-        this.options = options ?? throw new ArgumentNullException(nameof(options));
+        this.options = options ?? NotebookPluginOptions.Default;
+        ArgumentNullException.ThrowIfNull(registry);
+        registry.RegisterCatalog(new EmbeddedTranslationCatalog(typeof(NotebookMetadataPlugin).Assembly,
+            "SkyCD.Plugin.Metadata.Notebook.Translations."));
     }
 
     private static IReadOnlyList<string> Extensions => NotebookSchema.Extensions;
