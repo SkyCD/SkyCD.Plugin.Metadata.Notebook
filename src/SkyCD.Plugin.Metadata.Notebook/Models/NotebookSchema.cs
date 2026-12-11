@@ -11,7 +11,6 @@ namespace SkyCD.Plugin.Metadata.Notebook.Models;
 public static class NotebookSchema
 {
     public const string MetadataSchemaId = "skycd.notebook.metadata";
-    public const int MetadataSchemaVersion = 1;
 
     public const string NotebookFormat = "NotebookFormat";
     public const string NbFormatVersion = "NbFormatVersion";
@@ -30,17 +29,4 @@ public static class NotebookSchema
 
     public static readonly IReadOnlyList<string> ContentTypes = ["application/x-ipynb+json"];
 
-    public static readonly IReadOnlyList<string> MetadataPropertyKeys = [
-        NotebookFormat,
-        NbFormatVersion,
-        Language,
-        CellCount,
-        IncludedCellCount,
-        CellTitles,
-        Valid,
-        ErrorCode,
-        ErrorLine,
-        ErrorColumn,
-        ByteLength
-    ];
 }

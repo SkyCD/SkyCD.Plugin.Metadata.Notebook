@@ -19,7 +19,7 @@ namespace SkyCD.Plugin.Metadata.Notebook;
 /// </remarks>
 public sealed class NotebookMetadataPlugin : IMetadataGatherer
 {
-    public string SourceId => OutputSchemaId;
+    public string SourceId => NotebookSchema.MetadataSchemaId;
     public string DisplayName => "Notebook Metadata";
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
     public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
@@ -43,10 +43,6 @@ public sealed class NotebookMetadataPlugin : IMetadataGatherer
         this.options = options ?? throw new ArgumentNullException(nameof(options));
     }
 
-    public string OutputSchemaId => NotebookSchema.MetadataSchemaId;
-    public int OutputSchemaVersion => NotebookSchema.MetadataSchemaVersion;
-    public IReadOnlyList<string> OutputPropertyKeys => NotebookSchema.MetadataPropertyKeys;
-    public IReadOnlyDictionary<string, string>? OutputUnits => null;
     public IReadOnlyList<string> SupportedExtensions => NotebookSchema.Extensions;
     public IReadOnlyList<string> SupportedContentTypes => NotebookSchema.ContentTypes;
     public int GatheringPriority => 0;
