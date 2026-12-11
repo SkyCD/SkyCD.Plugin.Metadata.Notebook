@@ -19,11 +19,9 @@ namespace SkyCD.Plugin.Metadata.Notebook;
 /// </remarks>
 public sealed class NotebookMetadataPlugin : IMetadataGatherer
 {
-    public string SourceId => Descriptor.SchemaId;
+    public string SourceId => OutputSchemaId;
     public string DisplayName => "Notebook Metadata";
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
-    public MediaDescriptor FileDescriptor => Descriptor;
-
     public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
         IDictionary<string, object> properties) => input.FileName is not null;
 
@@ -45,8 +43,14 @@ public sealed class NotebookMetadataPlugin : IMetadataGatherer
         this.options = options ?? throw new ArgumentNullException(nameof(options));
     }
 
-    public MediaDescriptor Descriptor =>
-        NotebookSchema.Metadata with { Extensions = NotebookSchema.Extensions, ContentTypes = NotebookSchema.ContentTypes };
+    public string OutputSchemaId => NotebookSchema.MetadataSchemaId;
+    public int OutputSchemaVersion => NotebookSchema.MetadataSchemaVersion;
+    public IReadOnlyList<string> OutputPropertyKeys => NotebookSchema.MetadataPropertyKeys;
+    public IReadOnlyDictionary<string, string>? OutputUnits => null;
+    public IReadOnlyList<string> FileExtensions => NotebookSchema.Extensions;
+    public IReadOnlyList<string> FileContentTypes => NotebookSchema.ContentTypes;
+    public int FilePriority => 0;
+    public bool IsFileOptIn => false;
 
     public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
