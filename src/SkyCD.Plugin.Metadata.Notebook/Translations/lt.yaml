@@ -1,0 +1,7 @@
+exceptions:
+  sky_cd:
+    plugin:
+      metadata:
+        notebook:
+          exceptions:
+            notebook_source_too_large_exception: "Užrašinė viršija palaikomą dydžio ribą."
