@@ -1,3 +1,4 @@
+using SkyCD.SDK.Services;
 using SkyCD.SDK.Localization;
 using System;
 using System.Collections.Generic;
@@ -33,7 +34,7 @@ public sealed class NotebookMetadataPlugin : IMetadataGatherer
 
     private readonly NotebookPluginOptions options;
 
-    public NotebookMetadataPlugin(ITranslationRegistry registry, NotebookPluginOptions? options = null)
+    public NotebookMetadataPlugin(ITranslationService registry, NotebookPluginOptions? options = null)
     {
         this.options = options ?? NotebookPluginOptions.Default;
         ArgumentNullException.ThrowIfNull(registry);

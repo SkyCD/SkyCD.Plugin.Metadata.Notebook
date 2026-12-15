@@ -12,7 +12,7 @@ public sealed class ExceptionCatalogTests
     public void RegistersTypedMetadataErrors(string culture)
     {
         Assert.Single(typeof(NotebookMetadataPlugin).GetConstructors());
-        var registry = new RecordingTranslationRegistry();
+        var registry = new RecordingTranslationService();
         _ = new NotebookMetadataPlugin(registry);
 
         var catalog = Assert.IsType<EmbeddedTranslationCatalog>(registry.Catalog);
