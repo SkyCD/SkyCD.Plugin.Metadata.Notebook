@@ -24,4 +24,6 @@ internal sealed record NotebookFacts
     public int? IncludedCellCount { get; init; }
 
     public IReadOnlyList<string> CellTitles { get; init; } = [];
+
+    public IReadOnlyList<NotebookPreviewLine> PreviewLines { get; init; } = [];
 }

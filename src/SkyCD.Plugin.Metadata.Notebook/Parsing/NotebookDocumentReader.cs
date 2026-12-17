@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Text;
 using System.Text.Json;
 using System.Threading;
 using OfficeIMO.Reader;
@@ -28,6 +29,7 @@ internal static class NotebookDocumentReader
     private const string IncludedCellCountMetadataId = "notebook-included-cell-count";
 
     private const string MarkdownCellKind = "notebook-markdown-cell";
+    private const string CodeCellKind = "notebook-code-cell";
     private const string NotebookSourceName = "notebook.ipynb";
 
     public static NotebookFacts Read(byte[] bytes, NotebookPluginOptions options, CancellationToken cancellationToken)
@@ -74,7 +76,8 @@ internal static class NotebookDocumentReader
             Language = ReadText(document, LanguageMetadataId),
             CellCount = ReadInteger(document, CellCountMetadataId),
             IncludedCellCount = ReadInteger(document, IncludedCellCountMetadataId),
-            CellTitles = ReadCellTitles(document, options, cancellationToken)
+            CellTitles = ReadCellTitles(document, options, cancellationToken),
+            PreviewLines = ReadPreviewLines(document, options, cancellationToken)
         };
     }
 
@@ -162,12 +165,18 @@ internal static class NotebookDocumentReader
     }
 
     /// <summary>Returns the first ATX heading of a Markdown cell, ignoring fenced code.</summary>
-    private static string? ReadHeading(string source)
+    private static string? ReadHeading(string source) =>
+        TryReadHeading(source, out var title, out _) ? title : null;
+
+    private static bool TryReadHeading(string source, out string title, out int headingLineIndex)
     {
+        title = string.Empty;
+        headingLineIndex = -1;
         var inFence = false;
-        foreach (var rawLine in source.Split('\n'))
+        var lines = source.Split('\n');
+        for (var index = 0; index < lines.Length; index++)
         {
-            var line = rawLine.TrimEnd('\r').Trim();
+            var line = lines[index].TrimEnd('\r').Trim();
             if (line.StartsWith("```", StringComparison.Ordinal) || line.StartsWith("~~~", StringComparison.Ordinal))
             {
                 inFence = !inFence;
@@ -187,13 +196,161 @@ internal static class NotebookDocumentReader
 
             if (hashes is >= 1 and <= 6 && (hashes == line.Length || line[hashes] == ' '))
             {
-                var title = line[hashes..].Trim();
-                return title.Length == 0 ? null : title;
+                var heading = line[hashes..].Trim();
+                if (heading.Length == 0)
+                {
+                    return false;
+                }
+
+                title = heading;
+                headingLineIndex = index;
+                return true;
             }
         }
 
-        return null;
+        return false;
     }
+
+    private static IReadOnlyList<NotebookPreviewLine> ReadPreviewLines(
+        OfficeDocumentReadResult document,
+        NotebookPluginOptions options,
+        CancellationToken cancellationToken)
+    {
+        var lines = new List<NotebookPreviewLine>();
+        var seenCells = new HashSet<int>();
+        var renderedCells = 0;
+        foreach (var chunk in document.Chunks)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var location = chunk.Location;
+            if (location is null ||
+                location.SourceBlockIndex is not { } cellIndex ||
+                !seenCells.Add(cellIndex))
+            {
+                continue;
+            }
+
+            var isMarkdown = string.Equals(location.SourceBlockKind, MarkdownCellKind, StringComparison.Ordinal);
+            var isCode = string.Equals(location.SourceBlockKind, CodeCellKind, StringComparison.Ordinal);
+            if (!isMarkdown && !isCode)
+            {
+                continue;
+            }
+
+            var text = chunk.Text;
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                continue;
+            }
+
+            if (renderedCells >= options.MaxRenderedCells)
+            {
+                break;
+            }
+
+            renderedCells++;
+            if (isMarkdown)
+            {
+                if (TryReadHeading(text, out var title, out var headingLine))
+                {
+                    var clippedTitle = Clip(title, options.MaxTitleCharacters);
+                    if (clippedTitle.Length > 0)
+                    {
+                        lines.Add(new NotebookPreviewLine(clippedTitle, true));
+                    }
+
+                    var excerpt = BuildExcerpt(StripLine(text, headingLine), options.MaxExcerptCharacters);
+                    if (excerpt.Length > 0)
+                    {
+                        lines.Add(new NotebookPreviewLine(excerpt, false));
+                    }
+
+                    continue;
+                }
+            }
+
+            var body = BuildExcerpt(text, options.MaxExcerptCharacters);
+            if (body.Length == 0)
+            {
+                continue;
+            }
+
+            lines.Add(isCode
+                ? new NotebookPreviewLine("Code: " + body, false)
+                : new NotebookPreviewLine(body, false));
+        }
+
+        return lines;
+    }
+
+    private static string BuildExcerpt(string text, int maxCharacters)
+    {
+        if (maxCharacters <= 0 || string.IsNullOrWhiteSpace(text))
+        {
+            return string.Empty;
+        }
+
+        var builder = new StringBuilder(Math.Min(text.Length, maxCharacters));
+        var pendingSpace = false;
+        foreach (var character in text)
+        {
+            if (char.IsWhiteSpace(character))
+            {
+                pendingSpace = builder.Length > 0;
+                continue;
+            }
+
+            if (pendingSpace)
+            {
+                if (builder.Length >= maxCharacters)
+                {
+                    break;
+                }
+
+                builder.Append(' ');
+                pendingSpace = false;
+            }
+
+            if (builder.Length >= maxCharacters)
+            {
+                break;
+            }
+
+            builder.Append(character);
+        }
+
+        return builder.ToString().Trim();
+    }
+
+    private static string StripLine(string source, int lineIndex)
+    {
+        var lines = source.Split('\n');
+        if (lineIndex < 0 || lineIndex >= lines.Length)
+        {
+            return source;
+        }
+
+        var builder = new StringBuilder(source.Length);
+        for (var index = 0; index < lines.Length; index++)
+        {
+            if (index == lineIndex)
+            {
+                continue;
+            }
+
+            if (builder.Length > 0)
+            {
+                builder.Append('\n');
+            }
+
+            builder.Append(lines[index]);
+        }
+
+        return builder.ToString();
+    }
+
+    private static string Clip(string text, int maxCharacters) =>
+        text.Length > maxCharacters ? text[..maxCharacters] : text;
 
     private static string? ReadText(OfficeDocumentReadResult document, string id)
     {

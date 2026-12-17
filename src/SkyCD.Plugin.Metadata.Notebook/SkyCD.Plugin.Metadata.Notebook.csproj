@@ -7,6 +7,10 @@
         <!-- MIT: bounded Jupyter Notebook reader. Same version as every other OfficeIMO package. -->
         <PackageReference Include="OfficeIMO.Reader.Notebook" Version="3.6.2"/>
     </ItemGroup>
+    <ItemGroup>
+        <!-- The shared renderer supplies SkiaSharp and Linux assets. Keep the desktop runtime assets. -->
+        <PackageReference Include="SkyCD.Media.Imaging" Version="0.1.0"/>
+    </ItemGroup>
     <PropertyGroup>
         <TargetFramework>net10.0</TargetFramework>
         <ImplicitUsings>disable</ImplicitUsings>

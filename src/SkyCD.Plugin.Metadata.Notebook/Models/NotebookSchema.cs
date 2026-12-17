@@ -12,6 +12,8 @@ public static class NotebookSchema
 {
     public const string MetadataSchemaId = "skycd.notebook.metadata";
 
+    public const string PreviewSchemaId = "skycd.notebook.preview";
+
     public const string NotebookFormat = "NotebookFormat";
     public const string NbFormatVersion = "NbFormatVersion";
     public const string Language = "Language";
