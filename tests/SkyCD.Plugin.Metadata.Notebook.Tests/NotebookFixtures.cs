@@ -123,6 +123,19 @@ internal static class NotebookFixtures
         }
         """;
 
+    /// <summary>A valid notebook whose cells carry no drawable text.</summary>
+    public const string TextlessNotebook = """
+        {
+          "cells": [
+            { "cell_type": "markdown", "metadata": {}, "source": ["   "] },
+            { "cell_type": "code", "execution_count": null, "metadata": {}, "outputs": [], "source": [] }
+          ],
+          "metadata": {},
+          "nbformat": 4,
+          "nbformat_minor": 5
+        }
+        """;
+
     /// <summary>Valid JSON that is not a notebook: no cells array.</summary>
     public const string NotANotebook = """
         { "metadata": {}, "nbformat": 4, "nbformat_minor": 5 }

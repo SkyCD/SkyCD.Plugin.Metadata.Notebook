@@ -54,6 +54,13 @@ refused file carries no format, language, cell or title values.
 - The code in a notebook is never executed, stored outputs are never decoded, and no kernel,
   widget or remote resource is contacted.
 - The plugin adds properties only. It does not export, convert or save anything back to the file.
+- Valid notebooks also get a bounded structure-page thumbnail showing the notebook name, format
+  and language, followed by the leading note and code cell headings or short excerpts. The page
+  is drawn from the bounded reader output only: code is never executed, stored outputs are never
+  decoded or shown, and empty or text-less notebooks get no thumbnail. A host without a rasterizer
+  simply omits the image, and the properties above are unaffected. The page width is 768 pixels by
+  default and the drawn content is capped at 6,000 characters, 64 cells and 240 characters per
+  heading or excerpt.
 
 ## Installation
 
@@ -75,7 +82,8 @@ refused file carries no format, language, cell or title values.
 ## Seeing the values
 
 Scan or rescan the folder that holds your `.ipynb` files. Select a notebook file and press
-**Alt+Enter**: the Properties pane lists the values above.
+**Alt+Enter**: the Properties pane lists the values above. Recognized notebook entries show the
+rendered first page as their thumbnail.
 
 ## Contributing
 
