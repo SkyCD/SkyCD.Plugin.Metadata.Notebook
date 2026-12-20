@@ -157,7 +157,7 @@ public sealed class NotebookPreviewPluginTests
         {
             var properties = new Dictionary<string, object>();
             await new NotebookPreviewPlugin(options, renderer)
-                .GatherAsync(MetadataTarget.FilePath("fixture.ipynb"), properties, input, CancellationToken.None);
+                .GatherAsync(input, properties, CancellationToken.None);
             Assert.DoesNotContain(KnownPropertyKeys.Thumbnail, properties.Keys);
         }
 
@@ -200,7 +200,7 @@ public sealed class NotebookPreviewPluginTests
         using var source = new ByteArrayMetadataStream(content);
         using var input = new MetadataGatheringInput(fileName, source);
         var properties = new Dictionary<string, object>();
-        await plugin.GatherAsync(MetadataTarget.FilePath(fileName), properties, input, CancellationToken.None);
+        await plugin.GatherAsync(input, properties, CancellationToken.None);
         return properties;
     }
 
@@ -210,7 +210,7 @@ public sealed class NotebookPreviewPluginTests
         using var source = new ByteArrayMetadataStream(content);
         using var input = new MetadataGatheringInput(fileName, source);
         var properties = new Dictionary<string, object>();
-        await plugin.GatherAsync(MetadataTarget.FilePath(fileName), properties, input, token);
+        await plugin.GatherAsync(input, properties, token);
         return properties;
     }
 
@@ -225,7 +225,7 @@ public sealed class NotebookPreviewPluginTests
         using var source = new ByteArrayMetadataStream(content);
         using var input = new MetadataGatheringInput(fileName, source);
         var properties = new Dictionary<string, object>();
-        await plugin.GatherAsync(MetadataTarget.FilePath(fileName), properties, input, CancellationToken.None);
+        await plugin.GatherAsync(input, properties, CancellationToken.None);
         return properties;
     }
 
