@@ -1,4 +1,3 @@
-using SkyCD.SDK.Services;
 using SkyCD.SDK.Localization;
 using System;
 using System.Collections.Generic;
@@ -6,7 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.Plugin.Metadata.Notebook.Models;
 using SkyCD.Plugin.Metadata.Notebook.Parsing;
-using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Scanning.Metadata.Gathering;
 
 namespace SkyCD.Plugin.Metadata.Notebook;
 
@@ -19,7 +18,7 @@ namespace SkyCD.Plugin.Metadata.Notebook;
 /// stored output payloads are not decoded, and widgets and remote resources are never loaded. Facts the
 /// reader does not expose are omitted rather than guessed.
 /// </remarks>
-public sealed class NotebookMetadataPlugin : IMetadataGatherer
+public sealed class NotebookMetadataPlugin : IMetadataGathererCapability
 {
     public string SourceId => NotebookSchema.MetadataSchemaId;
     public string DisplayName => "Notebook Metadata";
