@@ -6,8 +6,8 @@ using System.Threading.Tasks;
 using SkyCD.Plugin.Metadata.Notebook.Exceptions;
 using SkyCD.Plugin.Metadata.Notebook.Export;
 using SkyCD.Plugin.Metadata.Notebook.Models;
-using SkyCD.SDK.Capabilities.Media;
-using SkyCD.SDK.Properties;
+using SkyCD.SDK.Scanning.Metadata.Gathering;
+using SkyCD.SDK.Database.Catalog.Properties;
 using SkyCD.TestSupport;
 using Xunit;
 
@@ -27,7 +27,7 @@ public sealed class NotebookPreviewPluginTests
         Assert.Equal(NotebookSchema.ContentTypes, preview.SupportedContentTypes);
         Assert.True(preview.GatheringPriority > metadata.GatheringPriority);
         Assert.False(preview.IsOptIn);
-        Assert.IsAssignableFrom<IMetadataGatherer>(preview);
+        Assert.IsAssignableFrom<IMetadataGathererCapability>(preview);
     }
 
     [Fact]

@@ -1,10 +1,10 @@
-using SkyCD.SDK.Properties;
+using SkyCD.SDK.Database.Catalog.Properties;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Scanning.Metadata.Gathering;
 using SkyCD.Plugin.Metadata.Notebook.Exceptions;
 using SkyCD.Plugin.Metadata.Notebook.Export;
 using SkyCD.Plugin.Metadata.Notebook.Models;
@@ -17,7 +17,7 @@ namespace SkyCD.Plugin.Metadata.Notebook;
 /// and code cell headings or short excerpts. Notebook code is never executed and stored outputs are not
 /// decoded; an invalid, empty or text-less notebook gets no page and the metadata result is unaffected.
 /// </summary>
-public sealed class NotebookPreviewPlugin : IMetadataGatherer
+public sealed class NotebookPreviewPlugin : IMetadataGathererCapability
 {
     public string SourceId => NotebookSchema.PreviewSchemaId;
     public string DisplayName => "Notebook Preview";
